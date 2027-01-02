@@ -684,8 +684,8 @@ class GrokVoiceSession:
             self._pump()
 
     def cancel_response(self) -> None:
-        """Stop the voice's speech in flight (wake-name miss, barge-in). The slot stays held until
-        the cancelled response's own ``response.done``: a turn started sooner would be refused."""
+        """Cancel the current reading by ID. A normal conversation response holds the
+        slot until its own response.done, since starting another sooner would be refused."""
         with self._speech_lock:
             reading = self._reading
             response_id = self._interrupt_reading_locked()
@@ -1174,11 +1174,17 @@ class GrokVoiceSession:
         response_id = str(response.get("id") or "")
         metadata = response.get("metadata")
         request_id = metadata.get("hermes_reading") if isinstance(metadata, dict) else None
+        cancel_id = ""
+        failed = False
         with self._speech_lock:
             if request_id and (not self._reading or request_id != self._reading.request_id):
-                stale = True
+                cancel_id = response_id  # acknowledgment of an interrupted or expired request
             else:
-                stale = False
+                # A slow VAD answer can start after the settle timer let a reading
+                # through. Give it priority without counting its audio as delivery.
+                if self._reading and not request_id:
+                    failed = self._retry_reading_locked()
+                    cancel_id = self._interrupt_reading_locked()
                 self._cancel_timer_locked("_ack_timer")
                 self._slot = "active"
                 self._active_response_id = response_id
@@ -1188,8 +1194,12 @@ class GrokVoiceSession:
                     self._cancel_timer_locked("_settle_timer")
                     self._user_turn = "answering"
                     self._answer_response_id = response_id
-        if stale:
-            self._send_event({"type": "response.cancel", "response_id": response_id})
+        if cancel_id:
+            if not request_id:
+                self.clear_playout()
+            self._send_event({"type": "response.cancel", "response_id": cancel_id})
+        if failed:
+            self._emit(self._on_state, "reading_failed", "")
 
     def _evt_response_done(self, event: dict[str, Any]) -> None:
         response = _response_of(event)

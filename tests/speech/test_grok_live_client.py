@@ -623,3 +623,26 @@ async def test_openai_reconnect_recovers_an_unfinished_reading_in_order(standin,
     assert _reading(standin, 2, "next") == "Next"
     await async_wait_until(lambda: b"done" in _Sink.written)
     assert not transport.lines
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ack_first", [True, False])
+async def test_conversation_audio_cannot_complete_a_pending_openai_reading(standin, openai_call, ack_first):
+    session, _ = openai_call
+    assert session.speak_verbatim("Task result")
+    original = standin.wait_for(lambda e: e["type"] == "response.create")[0]
+    ack = {"type": "response.created", "response": {
+        "id": "late", "metadata": original["response"]["metadata"]}}
+    if ack_first:
+        standin.push(ack)
+    # A slow default-conversation reply can arrive after the user-turn settle timer.
+    standin.push({"type": "response.created", "response": {"id": "conversation"}})
+    _push_audio(standin, "conversation", b"answer")
+    standin.push({"type": "response.done", "response": {"id": "conversation", "status": "completed"}})
+    if not ack_first:
+        standin.push(ack)
+    standin.wait_for(lambda e: e["type"] == "response.cancel" and e.get("response_id") == "late")
+    assert _reading(standin, 1, "retry") == "Task result"
+    _push_audio(standin, "retry", b"result")
+    await async_wait_until(lambda: b"result" in _Sink.written)
+    assert _Sink.written == [b"answer", b"result"]
