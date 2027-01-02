@@ -276,7 +276,7 @@ class LiveDelegationController:
         if not self._session.speak_verbatim(spoken):
             return False  # the session ended: the surface delivers the answer its own way
         self._session.system_note(
-            "Status (do not read out): the task is finished and its result was just said to the user: "
+            "Status (do not read out): the task is finished. Result queued for speech: "
             f"{spoken[:600]}")
         return True
 

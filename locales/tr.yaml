@@ -1323,6 +1323,7 @@ platform:
       ack_4: "Bir saniye verin."
       ack_5: "Hallediyorum."
       left_inactivity: "Ses kanalından ayrıldı (hareketsizlik zaman aşımı)."
+      reading_failed: "*Mesajı sesli okuyamadım. Tekrar etmemi isteyebilirsin.*"
       realtime_lost: "*Gerçek zamanlı ses bağlantısı koptu — klasik transkripsiyona dönülüyor.*"
     security:
       unauthorized_slash_alert: "⚠️ Yetkisiz Discord slash komutu denemesi\nKullanıcı: {user_name} ({user_id})\nKanal: {chan_id} (sunucu {guild_id})\nKomut: {command_text}\nNeden: {reason}"

@@ -1323,6 +1323,7 @@ platform:
       ack_4: "أمهلني ثانية."
       ack_5: "أعمل عليه."
       left_inactivity: "تمت مغادرة القناة الصوتية (انتهت مهلة عدم النشاط)."
+      reading_failed: "*تعذرت قراءة الرسالة بصوت عالٍ. يمكنك أن تطلب مني تكرارها.*"
       realtime_lost: "*انقطع الصوت في الوقت الفعلي — جارٍ الرجوع إلى النسخ التقليدي.*"
     security:
       unauthorized_slash_alert: "⚠️ محاولة أمر مائل غير مصرّح بها على Discord\nالمستخدم: {user_name} ({user_id})\nالقناة: {chan_id} (الخادم {guild_id})\nالأمر: {command_text}\nالسبب: {reason}"

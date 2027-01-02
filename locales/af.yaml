@@ -1323,6 +1323,7 @@ platform:
       ack_4: "Gee my 'n sekonde."
       ack_5: "Ek is daarmee besig."
       left_inactivity: "Stemkanaal verlaat (onaktiwiteit-uittel)."
+      reading_failed: "*Ek kon nie die boodskap voorlees nie. Jy kan my vra om dit te herhaal.*"
       realtime_lost: "*Intydse stem verloor — val terug na klassieke transkripsie.*"
     security:
       unauthorized_slash_alert: "⚠️ Ongemagtigde Discord-slash-poging\nGebruiker: {user_name} ({user_id})\nKanaal: {chan_id} (guild {guild_id})\nOpdrag: {command_text}\nRede: {reason}"

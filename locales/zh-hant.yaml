@@ -1323,6 +1323,7 @@ platform:
       ack_4: "等我一下。"
       ack_5: "馬上處理。"
       left_inactivity: "已離開語音頻道（閒置逾時）。"
+      reading_failed: "*我無法朗讀這則訊息。你可以請我再讀一次。*"
       realtime_lost: "*即時語音已中斷 — 改用傳統轉錄。*"
     security:
       unauthorized_slash_alert: "⚠️ 未授權的 Discord 斜線指令嘗試\n使用者：{user_name}（{user_id}）\n頻道：{chan_id}（guild {guild_id}）\n指令：{command_text}\n原因：{reason}"

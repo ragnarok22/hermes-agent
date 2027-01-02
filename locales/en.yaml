@@ -1373,6 +1373,7 @@ platform:
       ack_4: "Give me a sec."
       ack_5: "On it."
       left_inactivity: "Left voice channel (inactivity timeout)."
+      reading_failed: "*I couldn't read the message aloud. You can ask me to repeat it.*"
       realtime_lost: "*Realtime voice lost — falling back to classic transcription.*"
     security:
       unauthorized_slash_alert: "⚠️ Unauthorized Discord slash attempt\nUser: {user_name} ({user_id})\nChannel: {chan_id} (guild {guild_id})\nCommand: {command_text}\nReason: {reason}"

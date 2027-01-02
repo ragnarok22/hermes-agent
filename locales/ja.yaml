@@ -1323,6 +1323,7 @@ platform:
       ack_4: "少しお待ちください。"
       ack_5: "了解です。"
       left_inactivity: "ボイスチャンネルから退出しました (無操作タイムアウト)。"
+      reading_failed: "*メッセージを読み上げられませんでした。もう一度読むように頼んでください。*"
       realtime_lost: "*リアルタイム音声が切断されました — 従来の文字起こしに切り替えます。*"
     security:
       unauthorized_slash_alert: "⚠️ 未承認の Discord スラッシュコマンド試行\nユーザー: {user_name} ({user_id})\nチャンネル: {chan_id} (ギルド {guild_id})\nコマンド: {command_text}\n理由: {reason}"

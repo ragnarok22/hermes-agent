@@ -1340,6 +1340,7 @@ platform:
       ack_4: "Adj egy másodpercet."
       ack_5: "Rajta vagyok."
       left_inactivity: "Kiléptem a hangcsatornából (inaktivitási időtúllépés)."
+      reading_failed: "*Nem sikerült felolvasnom az üzenetet. Megkérhetsz, hogy ismételjem meg.*"
       realtime_lost: "*A valós idejű hang megszakadt — visszaváltás a klasszikus átírásra.*"
     security:
       unauthorized_slash_alert: "⚠️ Jogosulatlan Discord slash-parancs kísérlet\nFelhasználó: {user_name} ({user_id})\nCsatorna: {chan_id} (szerver: {guild_id})\nParancs: {command_text}\nOk: {reason}"

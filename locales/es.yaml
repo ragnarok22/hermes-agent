@@ -1323,6 +1323,7 @@ platform:
       ack_4: "Dame un segundo."
       ack_5: "Enseguida."
       left_inactivity: "Salí del canal de voz (tiempo de inactividad agotado)."
+      reading_failed: "*No pude leer el mensaje en voz alta. Puedes pedirme que lo repita.*"
       realtime_lost: "*Se perdió la voz en tiempo real — se vuelve a la transcripción clásica.*"
     security:
       unauthorized_slash_alert: "⚠️ Intento de comando slash de Discord no autorizado\nUsuario: {user_name} ({user_id})\nCanal: {chan_id} (servidor {guild_id})\nComando: {command_text}\nMotivo: {reason}"

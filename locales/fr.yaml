@@ -1518,6 +1518,7 @@ platform:
       ack_4: "Une seconde."
       ack_5: "Je m'en occupe."
       left_inactivity: "Canal vocal quitté (délai d'inactivité dépassé)."
+      reading_failed: "*Je n’ai pas pu lire le message à voix haute. Tu peux me demander de le répéter.*"
       realtime_lost: "*Voix en temps réel perdue — retour à la transcription classique.*"
     security:
       unauthorized_slash_alert: |-

@@ -1323,6 +1323,7 @@ platform:
       ack_4: "Tabhair soicind dom."
       ack_5: "Táim air."
       left_inactivity: "D'fhág an cainéal gutha (teorainn ama neamhghníomhaíochta)."
+      reading_failed: "*Níor éirigh liom an teachtaireacht a léamh os ard. Is féidir leat iarraidh orm í a athrá.*"
       realtime_lost: "*Cailleadh an guth fíor-ama — ag filleadh ar an traschríobh clasaiceach.*"
     security:
       unauthorized_slash_alert: "⚠️ Iarracht slais Discord gan údarú\nÚsáideoir: {user_name} ({user_id})\nCainéal: {chan_id} (guild {guild_id})\nOrdú: {command_text}\nCúis: {reason}"

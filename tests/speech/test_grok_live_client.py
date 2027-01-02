@@ -9,8 +9,9 @@ import threading
 import time
 
 import pytest
+import pytest_asyncio
 
-from tests.waiting import wait_until
+from tests.waiting import async_wait_until, wait_until
 
 pytest.importorskip("websockets.sync.server")
 from websockets.sync.server import serve
@@ -371,10 +372,43 @@ def test_heard_time_skips_the_gap_of_an_underrun():
     assert ledger.cut(now=2.0) == []
 
 
+class _Transport:
+    def __init__(self):
+        self.lines = []
+
+    async def post_line(self, guild_id, text):
+        self.lines.append(text)
+
+    def utterance_started(self, guild_id):
+        pass
+
+    def touch(self, guild_id):
+        pass
+
+    def open_mic(self, guild_id, on_frame, *, input_rate):
+        self.rate = input_rate
+        self.mic = _Mic(on_frame)
+        return self.mic
+
+    def open_speaker(self, guild_id):
+        return _Sink()
+
+    def forget(self, guild_id):
+        pass
+
+    def utterance_speaker(self, guild_id):
+        return 42
+
+    def human_count(self, guild_id):
+        return 2
+
+    def bot_name(self):
+        return "Hermes"
+
+
 @pytest.mark.asyncio
 async def test_openai_discord_call_uses_profile_key_and_routes_audio_and_tasks(standin, monkeypatch):
     from gateway.voice_realtime.calls import GrokVoiceCalls, voice_channel_config
-    from tests.waiting import async_wait_until
 
     monkeypatch.setattr("speech.voice.openai_realtime._ENDPOINT", standin.url)
     monkeypatch.setenv("VOICE_TOOLS_OPENAI_KEY", "test-voice-key")
@@ -383,28 +417,7 @@ async def test_openai_discord_call_uses_profile_key_and_routes_audio_and_tasks(s
         "discord": True, "model": "test-model", "voice": "cedar", "wake_names": ["Orion"]}})
     assert cfg is not None
 
-    class Transport:
-        def open_mic(self, guild_id, on_frame, *, input_rate):
-            self.rate = input_rate
-            self.mic = _Mic(on_frame)
-            return self.mic
-
-        def open_speaker(self, guild_id):
-            return _Sink()
-
-        def forget(self, guild_id):
-            pass
-
-        def utterance_speaker(self, guild_id):
-            return 42
-
-        def human_count(self, guild_id):
-            return 2
-
-        def bot_name(self):
-            return "Hermes"
-
-    transport = Transport()
+    transport = _Transport()
     fired = []
     calls = GrokVoiceCalls(transport, lambda guild, name, call_id, args: fired.append((guild, name, call_id)))
     assert calls.start(7, cfg)
@@ -439,7 +452,8 @@ async def test_openai_discord_call_uses_profile_key_and_routes_audio_and_tasks(s
         assert response["tool_choice"] == "none" and response["conversation"] == "none"
         assert response["input"][0]["content"][0]["text"] == "Build passed."
         assert not any(_forced(e) for e in standin.received)
-        standin.push({"type": "response.output_audio.delta", "item_id": "a",
+        standin.push({"type": "response.created", "response": {"id": "read", "metadata": response.get("metadata")}})
+        standin.push({"type": "response.output_audio.delta", "item_id": "a", "response_id": "read",
                       "delta": base64.b64encode(frame).decode()})
         await async_wait_until(lambda: frame in _Sink.written, what="the OpenAI audio reaching the speaker")
     finally:
@@ -467,3 +481,145 @@ def test_unavailable_openai_session_falls_back_without_retrying(standin, monkeyp
         assert standin.connected.is_set() == has_key
     finally:
         session.stop()
+
+@pytest.mark.asyncio
+async def test_openai_reconnect_keeps_the_owning_profile(standin, monkeypatch, tmp_path):
+    from agent.runtime_scope import bind_state, scope_for_profile
+    from gateway.voice_realtime.calls import GrokVoiceCalls, voice_channel_config
+
+    monkeypatch.setattr("speech.voice.openai_realtime._ENDPOINT", standin.url)
+    monkeypatch.setenv("VOICE_TOOLS_OPENAI_KEY", "launch-key")
+    cfg = voice_channel_config({"greeting": False, "openai_realtime": {"discord": True}})
+    calls = GrokVoiceCalls(_Transport(), lambda *_: None)
+
+    def profile(name):
+        return bind_state(scope_for_profile(tmp_path / name), secrets={"VOICE_TOOLS_OPENAI_KEY": name},
+                          defer_terminal=True)
+
+    def check_key(connection, expected):
+        standin.wait_for(lambda e: e["type"] == "session.update" and e["_conn"] == connection)
+        assert standin._ws.request.headers["Authorization"] == f"Bearer {expected}"
+
+    try:
+        for guild, name in enumerate(("alpha", "beta"), 1):
+            with profile(name):
+                assert calls.start(guild, cfg)
+            check_key(guild, name)
+        with profile("alpha"):
+            standin.drop()
+            check_key(3, "beta")
+    finally:
+        calls.stop(1)
+        calls.stop(2)
+
+
+@pytest_asyncio.fixture
+async def openai_call(standin, monkeypatch):
+    from gateway.voice_realtime.calls import GrokVoiceCalls, voice_channel_config
+
+    monkeypatch.setattr("speech.voice.openai_realtime._ENDPOINT", standin.url)
+    monkeypatch.setenv("VOICE_TOOLS_OPENAI_KEY", "test-key")
+    monkeypatch.setattr(_Sink, "written", [])
+    cfg = voice_channel_config({"greeting": False, "openai_realtime": {
+        "discord": True, "discord_text_mirror": False}})
+    calls = GrokVoiceCalls(_Transport(), lambda *_: None)
+    assert calls.start(7, cfg)
+    try:
+        standin.wait_for(lambda e: e["type"] == "session.update")
+        standin.push({"type": "session.updated"})
+        yield calls.session(7), calls.transport
+    finally:
+        calls.stop(7)
+
+
+def _reading(server, index, response_id):
+    def readings():
+        return [e["response"] for e in server.received if e.get("response", {}).get("conversation") == "none"]
+
+    wait_until(lambda: len(readings()) > index, timeout=5, what="a scripted reading")
+    request = readings()[index]
+    server.push({"type": "response.created", "response": {"id": response_id, "metadata": request.get("metadata")}})
+    return request["input"][0]["content"][0]["text"]
+
+
+def _push_audio(server, response_id, data):
+    server.push({"type": "response.output_audio.delta", "response_id": response_id,
+                 "item_id": f"item-{response_id}", "delta": base64.b64encode(data).decode()})
+
+
+@pytest.mark.asyncio
+async def test_openai_barge_in_cancels_only_the_reading(standin, openai_call):
+    session, transport = openai_call
+    assert session.speak_verbatim("First result")
+    _reading(standin, 0, "read")
+    _push_audio(standin, "read", b"first!")
+    await async_wait_until(lambda: _Sink.written)
+    standin.push({"type": "input_audio_buffer.speech_started", "item_id": "u"})
+    standin.wait_for(lambda e: e["type"] == "response.cancel" and e.get("response_id") == "read")
+    standin.push({"type": "input_audio_buffer.speech_stopped", "item_id": "u"})
+    standin.push({"type": "response.created", "response": {"id": "answer"}})
+    _push_audio(standin, "read", b"late")
+    standin.push({"type": "response.done", "response": {"id": "read", "status": "cancelled"}})
+    _push_audio(standin, "answer", b"next")
+    standin.push({"type": "response.done", "response": {"id": "answer", "status": "completed"}})
+    await async_wait_until(lambda: b"next" in _Sink.written)
+    assert _Sink.written == [b"first!", b"next"]
+    assert session.speak_verbatim("Second result")
+    assert _reading(standin, 1, "next") == "Second result"
+    assert not transport.lines
+
+
+@pytest.mark.asyncio
+async def test_openai_failed_voice_only_result_retries_once_without_posting_text(standin, openai_call):
+    from speech.voice.live_delegation import LiveDelegationController
+    from unittest.mock import Mock
+
+    session, transport = openai_call
+    controller = LiveDelegationController(session, Mock())
+    controller.on_function_call("ask_hermes", "c", '{"request":"check build"}')
+    standin.wait_for(lambda e: e["type"] == "response.create")
+    standin.push({"type": "response.created", "response": {"id": "ack"}})
+    standin.push({"type": "response.done", "response": {"id": "ack", "status": "completed"}})
+    assert controller.on_turn_complete("check build", "Private result")
+    assert _reading(standin, 0, "attempt") == "Private result"
+    standin.push({"type": "response.done", "response": {"id": "attempt", "status": "failed"}})
+    assert _reading(standin, 1, "retry") == "Private result"
+    standin.push({"type": "response.done", "response": {"id": "retry", "status": "incomplete"}})
+    await async_wait_until(lambda: transport.lines, what="a delivery failure notice")
+    assert len(transport.lines) == 1 and "Private result" not in transport.lines[0]
+    assert session.speak_verbatim("Next")
+    assert _reading(standin, 2, "next") == "Next"
+
+
+@pytest.mark.asyncio
+async def test_interrupted_reading_ack_cannot_take_over_the_next_answer(standin, openai_call):
+    session, _ = openai_call
+    assert session.speak_verbatim("Cut short")
+    first = standin.wait_for(lambda e: e["type"] == "response.create")[0]
+    standin.push({"type": "input_audio_buffer.speech_started", "item_id": "u"})
+    standin.push({"type": "input_audio_buffer.speech_stopped", "item_id": "u"})
+    standin.push({"type": "response.created", "response": {"id": "answer"}})
+    standin.push({"type": "response.created", "response": {
+        "id": "late", "metadata": first["response"]["metadata"]}})
+    standin.wait_for(lambda e: e["type"] == "response.cancel" and e.get("response_id") == "late")
+    _push_audio(standin, "late", b"late")
+    _push_audio(standin, "answer", b"answer")
+    await async_wait_until(lambda: b"answer" in _Sink.written)
+    assert _Sink.written == [b"answer"]
+
+
+@pytest.mark.asyncio
+async def test_openai_reconnect_recovers_an_unfinished_reading_in_order(standin, openai_call):
+    session, transport = openai_call
+    assert session.speak_verbatim("Unfinished")
+    _reading(standin, 0, "first")
+    assert session.speak_verbatim("Next")
+    standin.drop()
+    standin.wait_for(lambda e: e["_conn"] == 2 and e["type"] == "session.update")
+    standin.push({"type": "session.updated"})
+    assert _reading(standin, 1, "recovered") == "Unfinished"
+    _push_audio(standin, "recovered", b"done")
+    standin.push({"type": "response.done", "response": {"id": "recovered", "status": "completed"}})
+    assert _reading(standin, 2, "next") == "Next"
+    await async_wait_until(lambda: b"done" in _Sink.written)
+    assert not transport.lines

@@ -1323,6 +1323,7 @@ platform:
       ack_4: "稍等一下。"
       ack_5: "马上处理。"
       left_inactivity: "已离开语音频道（长时间无活动）。"
+      reading_failed: "*我没能朗读这条消息。你可以让我再读一遍。*"
       realtime_lost: "*实时语音已断开 — 改用经典转录。*"
     security:
       unauthorized_slash_alert: "⚠️ 未授权的 Discord 斜杠命令尝试\n用户：{user_name}（{user_id}）\n频道：{chan_id}（服务器 {guild_id}）\n命令：{command_text}\n原因：{reason}"

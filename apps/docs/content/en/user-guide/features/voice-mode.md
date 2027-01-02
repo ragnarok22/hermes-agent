@@ -603,7 +603,7 @@ voice:
     discord_text_mirror: false  # true also posts Hermes' answers in the bound text channel
 ```
 
-The gateway streams mixed audio from allowed speakers to OpenAI while connected. The wake name controls task delegation, so audio still goes to OpenAI before anyone says the name. OpenAI detects turns, transcribes them for the wake check and handles interruptions. Hermes runs delegated tasks in the bound text session with its usual tools and approvals. The voice model is asked to read the result aloud and may rephrase it.
+The gateway streams mixed audio from allowed speakers to OpenAI while connected. The wake name controls task delegation, so audio still goes to OpenAI before anyone says the name. OpenAI detects turns, transcribes them for the wake check and handles interruptions. Hermes runs delegated tasks in the bound text session with its usual tools and approvals. The voice model is asked to read the result aloud and may rephrase it. If you interrupt a reading, Hermes stops it. If OpenAI fails to generate the audio, Hermes retries once. A second failure triggers a notice in the bound channel without revealing the result.
 
 Enable only one realtime provider per profile. If both Discord switches are on, Hermes uses classic transcription. The join message identifies the selected mode. A missing key, rejected session or exhausted reconnects also return the call to classic transcription. Use `/voice leave` to disconnect before changing providers.
 

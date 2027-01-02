@@ -168,6 +168,10 @@ class GrokVoiceCalls:
         self._utterance_speaker[guild_id] = self.transport.utterance_speaker(guild_id)
 
     def _on_state(self, guild_id: int, state: str, detail: str, loop) -> None:
+        if state == "reading_failed":
+            asyncio.run_coroutine_threadsafe(
+                self.transport.post_line(guild_id, t("platform.discord.voice.reading_failed")), loop)
+            return
         if state != "dead":
             logger.info("Realtime voice %s (guild=%d) %s", state, guild_id, detail)
             return

@@ -1323,6 +1323,7 @@ platform:
       ack_4: "Eine Sekunde bitte."
       ack_5: "Bin dran."
       left_inactivity: "Sprachkanal verlassen (Zeitüberschreitung wegen Inaktivität)."
+      reading_failed: "*Ich konnte die Nachricht nicht vorlesen. Du kannst mich bitten, sie zu wiederholen.*"
       realtime_lost: "*Echtzeit-Sprachverbindung verloren — zurück zur klassischen Transkription.*"
     security:
       unauthorized_slash_alert: "⚠️ Nicht autorisierter Discord-Slash-Versuch\nBenutzer: {user_name} ({user_id})\nKanal: {chan_id} (Guild {guild_id})\nBefehl: {command_text}\nGrund: {reason}"
